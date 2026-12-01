@@ -818,6 +818,21 @@ function adminNextFloor() {
   }
 }
 
+// ===== ECONOMY TUNING =====
+// Change these numbers to make progress faster or slower. Set a multiplier to 1 for the old prices.
+const ECON = {
+  upgradeCostMult: 2,       // Blacksmith > Upgrades: multiplies every starting price (was 1)
+  upgradeGrowth: 1.6,       // each level costs this much more than the one before (was 1.5)
+  swordPriceMult: 3,        // multiplies the price of buying each sword (was 1)
+  swordUpgradeMult: 2,      // multiplies the starting price of each sword stat upgrade (was 1)
+  swordUpgradeGrowth: 1.6,  // each sword upgrade level costs this much more than the last (was 1.55)
+  premiumPassCost: 5000,    // Frostfall premium pass price in gold (was 2000)
+  eventShopMult: 2,         // multiplies snowflake prices in the Frostfall shop (was 1)
+  presentGold: 20,          // gold a Santa present drops (was 40)
+  giftEnemyGold: 8          // gold a gift-wrapped enemy drops (was 15)
+};
+function upgCost(u) { return Math.floor(u.cost * ECON.upgradeCostMult * Math.pow(ECON.upgradeGrowth, u.lvl)); }
+
 // Permanent Upgrades
 const PERM_UPGRADES = {
   health: { name: "Vitality", icon: "❤️", base: 100, step: 20, cost: 50, desc: "Increases Base Max HP.", lvl: 0, maxLvl: 10 },
@@ -1483,7 +1498,7 @@ function renderMenu() {
   for (let key in PERM_UPGRADES) {
     const u = PERM_UPGRADES[key];
     const isMaxed = u.lvl >= u.maxLvl;
-    const cost = Math.floor(u.cost * Math.pow(1.5, u.lvl));
+    const cost = upgCost(u);
     const canAfford = gold >= cost && !isMaxed;
     
     const currentStat = u.base + (u.lvl * u.step);
@@ -1520,7 +1535,7 @@ function buyUpgrade(key) {
   const u = PERM_UPGRADES[key];
   if (u.lvl >= u.maxLvl) return;
   
-  const cost = Math.floor(u.cost * Math.pow(1.5, u.lvl));
+  const cost = upgCost(u);
   if (gold >= cost) {
     gold -= cost;
     u.lvl++;
@@ -1832,7 +1847,7 @@ renderMenu();
 
 /* ===== FROSTFALL FESTIVAL (Christmas Event) ===== */
 (function(){
-const XMAS={start:'2026-11-22',end:'2027-01-06',premCost:2000}; // change event dates here
+const XMAS={start:'2026-11-22',end:'2027-01-06',premCost:ECON.premiumPassCost}; // change event dates here
 const defX=()=>({tx:0,pt:0,wk:{},bz:0,xp:0,snow:0,prem:0,cl:{},c:{},days:0,last:'',off:0,q:{d:'',p:[0,0,0,0],c:[0,0,0,0]}});
 let X=defX();try{X=Object.assign(defX(),JSON.parse(localStorage.getItem('df_xmas')))}catch(e){}
 let rs={s:0,x:0},xtab='pass';
@@ -1842,7 +1857,7 @@ const ON=()=>{const t=fmt(new Date());return t>=XMAS.start&&t<=XMAS.end},today=(
 const PERKS={hp:['🧣','Cozy Scarf','+20 Max HP'],spd:['🦌','Reindeer Boots','+8% Speed'],hat:['🎅','Santa Hat','+10% Gold, festive hat'],dmg:['🍬','Candy Cane Blade','+3 Damage'],gold:['🎁','Gift Magnet','+15% Gold'],crown:['👑','Frost Crown','+10% Crit, +4 Dmg'],buddy:['⛄','Frosty Buddy','+10% Damage'],aura:['❄️','Winter Aura','+10% Speed, icy glow']};
 const PASS=Array.from({length:40},(_,i)=>{const t=i+1;return{f:{5:{p:'hp'},15:{p:'spd'},25:{p:'hat'},35:{p:'aura'}}[t]||(t%3?{g:50+t*7}:{s:5+t}),p:{10:{p:'dmg'},20:{p:'gold'},30:{p:'buddy'},40:{p:'crown'}}[t]||(t%2?{g:120+t*12}:{s:9+t})}});
 const QS=[['kill','Defeat 150 enemies',150,15,60],['floor','Clear 8 floors',8,20,80],['gift','Smash 12 gift-wrapped enemies 🎁',12,15,70],['boss','Defeat the boss 3 times',3,30,150]];
-const SHOP=[{id:'gift',i:'🎁',n:'Mystery Gift',d:'Random 150–600 gold',c:25,rep:1},{id:'crate',i:'📦',n:'Candy Crate',d:'Random 400–1,500 gold',c:75,rep:1},{id:'xpb',i:'🎫',n:'Pass Boost',d:'+100 Pass XP',c:40,rep:1},{id:'pt',i:'🔧',n:'Elf Point',d:'+1 Workshop Point',c:80,rep:1}];
+const SHOP=[{id:'xpb',i:'🎫',n:'Pass Boost',d:'+100 Pass XP',c:Math.round(40*ECON.eventShopMult),rep:1},{id:'pt',i:'🔧',n:'Elf Point',d:'+1 Workshop Point',c:Math.round(80*ECON.eventShopMult),rep:1}];
 const DR=n=>n==24?{g:2500,s:120,xp:300}:n%7==0?{g:300+n*20,s:25,xp:60}:n%2?{g:50+n*10}:{s:5+n,xp:20};
 const rl=r=>r.p?PERKS[r.p][0]+' <b>'+PERKS[r.p][1]+'</b><small>'+PERKS[r.p][2]+'</small>':[r.g&&'🪙 '+r.g,r.s&&'❄️ '+r.s,r.xp&&'🎫 '+r.xp+' XP'].filter(Boolean).join('<br>');
 const rkNeed=l=>120+l*40,rk=()=>{let l=0,r=X.tx;while(r>=rkNeed(l)){r-=rkNeed(l);l++}return{l,r,n:rkNeed(l)}};
@@ -1874,7 +1889,7 @@ function xAll(){PASS.forEach((r,i)=>['f','p'].forEach(k=>{if(i<tier()&&!X.cl[k+i
 function xPrem(){if(gold<XMAS.premCost)return alert('Not enough gold! You need '+XMAS.premCost+' 🪙');gold-=XMAS.premCost;X.prem=1;done()}
 function xDay(){if(!ON()||!canDay())return;give(DR(++X.days));X.last=today();done()}
 function xQ(i){qrst();if(X.q.p[i]<QS[i][2]||X.q.c[i])return;X.q.c[i]=1;X.snow+=QS[i][3];addXp(QS[i][4],1);done()}
-function xBuy(id){const s=SHOP.find(a=>a.id==id);if(X.snow<s.c||(!s.rep&&X.c[id]))return;X.snow-=s.c;if(id=='gift')gold+=150+Math.floor(Math.random()*451);else if(id=='crate')gold+=400+Math.floor(Math.random()*1101);else if(id=='xpb')addXp(100,1);else if(id=='pt')X.pt++;else X.c[id]=1;done()}
+function xBuy(id){const s=SHOP.find(a=>a.id==id);if(!s||X.snow<s.c||(!s.rep&&X.c[id]))return;X.snow-=s.c;if(id=='xpb')addXp(100,1);else if(id=='pt')X.pt++;else X.c[id]=1;done()}
 function xAdminDay(){X.off++;X.q.d='';xSave();xr()}
 function xAdminXp(){addXp(500,1);X.snow+=100;xSave();xr()}
 
@@ -1884,7 +1899,7 @@ function wkApply(p){p.maxHp+=wk('hp')*10;p.hp+=wk('hp')*10;p.baseDmg+=wk('dmg')*
 function wkr(){const r=rk();return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="font-size:22px;font-weight:900">🎖️ Festive Rank ${r.l}</div><div style="flex:1;min-width:200px"><div class="xbar"><i style="width:${r.r/r.n*100}%"></i></div><small style="color:var(--text-dim)">${r.r} / ${r.n} XP · every rank gives 1 🔧 Elf Point</small></div><b style="color:#ffd700">🔧 ${X.pt} points</b></div><div class="glass-panel xrow"><div><b>❄️ Blizzard Level ${X.bz} / 5</b><br><small style="color:var(--text-dim)">Tougher enemies, but +${X.bz*50}% Pass/Rank XP &amp; snowflakes</small></div><div><button class="btn" onclick="xBz(-1)">−</button> <button class="btn" onclick="xBz(1)">+</button></div></div><div class="xgrid">`+WK.map(w=>{const l=wk(w[0]),mx=l>=w[4];return `<div class="xc ${mx?'dn':''}" style="min-height:150px"><div style="font-size:30px">${w[1]}</div><b>${w[2]}</b><small>${w[3]} · Lv ${l}/${w[4]}</small><button class="btn" ${mx||X.pt<1?'disabled':''} onclick="xWk('${w[0]}')">${mx?'MAX':'UPGRADE (1 🔧)'}</button></div>`}).join('')+'</div>'}
 function xWk(id){const w=WK.find(a=>a[0]==id);if(X.pt<1||wk(id)>=w[4])return;X.pt--;X.wk[id]=wk(id)+1;done()}
 function xBz(d){X.bz=Math.max(0,Math.min(5,X.bz+d));done()}
-class Present{constructor(x,y){this.x=x;this.y=y;this.amount=1;this.isGold=false;this.radius=14;this.t=0}update(dt){this.t+=dt;if(dist(this.x,this.y,player.x,player.y)<player.radius+24){this.amount=0;const s=Math.ceil(6*(1+X.bz*.5));X.snow+=s;rs.s+=s;player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.3);addXp(15);dropGold(this.x,this.y,Math.ceil(40*player.goldMult));texts.push(new FloatingText(this.x,this.y-30,'🎁 +'+s+' ❄️ & healed!','#ffd700',true));hudS();updateHUD()}}draw(){const y=this.y+Math.sin(this.t*4)*3;ctx.shadowBlur=18;ctx.shadowColor='#ffd700';ctx.fillStyle='#d62828';ctx.fillRect(this.x-12,y-12,24,24);ctx.fillStyle='#ffd700';ctx.fillRect(this.x-3,y-12,6,24);ctx.fillRect(this.x-12,y-3,24,6);ctx.shadowBlur=0}}
+class Present{constructor(x,y){this.x=x;this.y=y;this.amount=1;this.isGold=false;this.radius=14;this.t=0}update(dt){this.t+=dt;if(dist(this.x,this.y,player.x,player.y)<player.radius+24){this.amount=0;const s=Math.ceil(6*(1+X.bz*.5));X.snow+=s;rs.s+=s;player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.3);addXp(15);dropGold(this.x,this.y,Math.ceil(ECON.presentGold*player.goldMult));texts.push(new FloatingText(this.x,this.y-30,'🎁 +'+s+' ❄️ & healed!','#ffd700',true));hudS();updateHUD()}}draw(){const y=this.y+Math.sin(this.t*4)*3;ctx.shadowBlur=18;ctx.shadowColor='#ffd700';ctx.fillStyle='#d62828';ctx.fillRect(this.x-12,y-12,24,24);ctx.fillStyle='#ffd700';ctx.fillRect(this.x-3,y-12,6,24);ctx.fillRect(this.x-12,y-3,24,6);ctx.shadowBlur=0}}
 class XDecor{constructor(){this.x=0;this.y=-1e9;this.amount=1;this.isGold=false;this.radius=0}update(){}draw(){const G=260,f=currentFloor;ctx.save();for(let i=Math.floor((camera.x-90)/G);i<=Math.ceil((camera.x+cw+90)/G);i++)for(let j=Math.floor((camera.y-90)/G);j<=Math.ceil((camera.y+ch+90)/G);j++){const h=Math.abs(Math.sin(i*127.1+j*311.7+f*74.7)*43758.5453)%1;if(h>.5)continue;const x=i*G+(h*977%1)*G,y=j*G+(h*7919%1)*G,k=h*13%1;
 if(f==0){ctx.fillStyle='#0f3d2a';for(let l=0;l<3;l++){ctx.beginPath();ctx.moveTo(x-26+l*5,y-l*16);ctx.lineTo(x,y-34-l*16);ctx.lineTo(x+26-l*5,y-l*16);ctx.fill()}ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(x-9,y-66);ctx.lineTo(x,y-82);ctx.lineTo(x+9,y-66);ctx.fill();ctx.fillStyle='#5b3a1e';ctx.fillRect(x-4,y,8,12)}
 else if(f==1){ctx.lineWidth=9;ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(x,y+30);ctx.lineTo(x,y-30);ctx.arc(x+14,y-30,14,Math.PI,0);ctx.stroke();ctx.strokeStyle='#e63946';ctx.setLineDash([8,10]);ctx.stroke()}
@@ -1897,7 +1912,7 @@ setInterval(()=>{if(state==='playing'&&ON()&&player){const a=Math.random()*6.28,
 Object.assign(window,{__X:()=>X,__PK:PERKS,__XD:XDecor,__PR:Present,__ON:ON,xWk,xBz,xOpen,xClose,xTab,xClaim,xAll,xPrem,xDay,xQ,xBuy,xAdminDay,xAdminXp});
 /* --- gameplay hooks --- */
 function hat(x,y,r){ctx.fillStyle='#d62828';ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r*.1,y-r*1.3);ctx.lineTo(x+r,y);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x-r,y-2,r*2,4);ctx.beginPath();ctx.arc(x+r*.1,y-r*1.3,r*.22,0,7);ctx.fill()}
-function kill(e){addXp(1);qp('kill');let s=e.xg?3:Math.random()<.2+wk('luck')*.04?1:0;if(e.xg){qp('gift');dropGold(e.x,e.y,Math.ceil(15*player.goldMult));addXp(3)}if(e.type=='boss'){s+=15;addXp(60);qp('boss')}if(s){s=Math.ceil(s*(1+X.bz*.5));X.snow+=s;rs.s+=s;hudS();texts.push(new FloatingText(e.x,e.y-24,'+'+s+' ❄️','#9fe8ff'))}}
+function kill(e){addXp(1);qp('kill');let s=e.xg?3:Math.random()<.2+wk('luck')*.04?1:0;if(e.xg){qp('gift');dropGold(e.x,e.y,Math.ceil(ECON.giftEnemyGold*player.goldMult));addXp(3)}if(e.type=='boss'){s+=15;addXp(60);qp('boss')}if(s){s=Math.ceil(s*(1+X.bz*.5));X.snow+=s;rs.s+=s;hudS();texts.push(new FloatingText(e.x,e.y-24,'+'+s+' ❄️','#9fe8ff'))}}
 const TD=Enemy.prototype.takeDamage;Enemy.prototype.takeDamage=function(a,px,py){const alive=this.hp>0;TD.call(this,a,px,py);if(alive&&this.hp<=0&&ON())kill(this)};
 const EU=Enemy.prototype.update;Enemy.prototype.update=function(dt){if(this.xg===undefined){this.xg=ON()&&this.type!=='boss'&&Math.random()<.1;if(ON()){if(this.type==='boss')this.color='#8be9ff';if(X.bz){const m=1+X.bz*.35;this.hp*=m;this.maxHp*=m;this.dmg*=1+X.bz*.2;this.speed*=1+X.bz*.04}}}return EU.call(this,dt)};
 const ED=Enemy.prototype.draw;Enemy.prototype.draw=function(){ED.call(this);if(!ON())return;hat(this.x,this.y-this.radius*.85,this.radius*.9);if(this.xg){ctx.strokeStyle='#ffd700';ctx.lineWidth=2;ctx.shadowBlur=14;ctx.shadowColor='#ffd700';ctx.beginPath();ctx.arc(this.x,this.y,this.radius+5,0,7);ctx.stroke();ctx.shadowBlur=0}};
@@ -1949,12 +1964,13 @@ thunder:{n:'Thunder Edge',i:'⚡',c:'#ffe066',r:'Epic',cost:1100,uc:110,dm:1.05,
 blood:{n:'Blood Reaper',i:'🩸',c:'#ff3366',r:'Epic',cost:1400,uc:120,dm:1.15,cd:1.05,rg:5,d:'Drinks the life of its victims, healing you on every hit.',sx:l=>'Lifesteal '+(3+1.5*l).toFixed(1)+'%'},
 maul:{n:"Titan's Maul",i:'🔨',c:'#c084fc',r:'Legendary',cost:2200,uc:160,dm:1.9,cd:1.7,rg:10,d:'Slow and brutal. Every 3rd hit unleashes a shockwave.',sx:l=>'Shockwave '+(110+8*l)+'px · '+(80+8*l)+'% dmg'},
 rapier:{n:'Shadow Rapier',i:'🌑',c:'#a78bfa',r:'Legendary',cost:2600,uc:160,dm:.6,cd:.55,rg:-5,d:'Blindingly fast strikes with a huge crit chance.',sx:l=>'+'+(6+2*l)+'% crit chance'}};
+Object.values(SW).forEach(w=>{w.cost=Math.round(w.cost*ECON.swordPriceMult);w.uc=Math.round(w.uc*ECON.swordUpgradeMult)}); // prices are tuned in ECON near the top of the script
 const ACH=[['kills',100,'Slayer I',200],['kills',1000,'Slayer II',1000],['kills',5000,'Slayer III',5000],['floors',10,'Delver',300],['floors',50,'Deep Diver',1500],['bosses',1,'Boss Breaker',500],['bosses',10,'Boss Hunter',3000],['runs',10,'Persistent',250],['swords',4,'Collector',1500]];
 const AL={kills:'kills',floors:'floors cleared',bosses:'bosses slain',runs:'runs',swords:'swords owned'};
 const defS=()=>({own:{rusty:1},eq:'rusty',lv:{},st:{runs:0,kills:0,floors:0,bosses:0,gold:0},ach:{}});
 let S=defS();try{S=Object.assign(defS(),JSON.parse(localStorage.getItem('df_sw')))}catch(e){}
 const sSave=()=>localStorage.setItem('df_sw',JSON.stringify(S)),lv=id=>S.lv[id]||(S.lv[id]=[0,0,0,0]);
-const ucost=(id,t)=>Math.floor(SW[id].uc*(t==3?1.5:1)*Math.pow(1.55,lv(id)[t]));
+const ucost=(id,t)=>Math.floor(SW[id].uc*(t==3?1.5:1)*Math.pow(ECON.swordUpgradeGrowth,lv(id)[t]));
 const sval=(id,t,l)=>{const w=SW[id];return['x'+(w.dm*(1+.1*l)).toFixed(2),(1/(.35*w.cd*(1-.05*l))).toFixed(1)+' hits/s',70+w.rg+5*l,w.sx(l)][t]};
 const prog=k=>k=='swords'?Object.keys(S.own).length:S.st[k];
 function buySw(id){const w=SW[id];if(S.own[id]||gold<w.cost)return;gold-=w.cost;S.own[id]=1;sSave();saveProgress();renderMenu()}
