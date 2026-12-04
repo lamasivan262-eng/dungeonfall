@@ -827,7 +827,9 @@ const ECON = {
   swordUpgradeMult: 2,      // multiplies the starting price of each sword stat upgrade (was 1)
   swordUpgradeGrowth: 1.6,  // each sword upgrade level costs this much more than the last (was 1.55)
   premiumPassCost: 5000,    // Frostfall premium pass price in gold (was 2000)
-  eventShopMult: 2,         // multiplies snowflake prices in the Frostfall shop (was 1)
+  eventShopMult: 2,         // multiplies snowflake prices of Pass Boost and Elf Point (was 1)
+  mysteryGiftCost: 150,     // snowflakes for a Mystery Gift, random 150-600 gold (was 25)
+  candyCrateCost: 450,      // snowflakes for a Candy Crate, random 400-1,500 gold (was 75)
   presentGold: 20,          // gold a Santa present drops (was 40)
   giftEnemyGold: 8          // gold a gift-wrapped enemy drops (was 15)
 };
@@ -1857,7 +1859,7 @@ const ON=()=>{const t=fmt(new Date());return t>=XMAS.start&&t<=XMAS.end},today=(
 const PERKS={hp:['🧣','Cozy Scarf','+20 Max HP'],spd:['🦌','Reindeer Boots','+8% Speed'],hat:['🎅','Santa Hat','+10% Gold, festive hat'],dmg:['🍬','Candy Cane Blade','+3 Damage'],gold:['🎁','Gift Magnet','+15% Gold'],crown:['👑','Frost Crown','+10% Crit, +4 Dmg'],buddy:['⛄','Frosty Buddy','+10% Damage'],aura:['❄️','Winter Aura','+10% Speed, icy glow']};
 const PASS=Array.from({length:40},(_,i)=>{const t=i+1;return{f:{5:{p:'hp'},15:{p:'spd'},25:{p:'hat'},35:{p:'aura'}}[t]||(t%3?{g:50+t*7}:{s:5+t}),p:{10:{p:'dmg'},20:{p:'gold'},30:{p:'buddy'},40:{p:'crown'}}[t]||(t%2?{g:120+t*12}:{s:9+t})}});
 const QS=[['kill','Defeat 150 enemies',150,15,60],['floor','Clear 8 floors',8,20,80],['gift','Smash 12 gift-wrapped enemies 🎁',12,15,70],['boss','Defeat the boss 3 times',3,30,150]];
-const SHOP=[{id:'xpb',i:'🎫',n:'Pass Boost',d:'+100 Pass XP',c:Math.round(40*ECON.eventShopMult),rep:1},{id:'pt',i:'🔧',n:'Elf Point',d:'+1 Workshop Point',c:Math.round(80*ECON.eventShopMult),rep:1}];
+const SHOP=[{id:'gift',i:'🎁',n:'Mystery Gift',d:'Random 150–600 gold',c:ECON.mysteryGiftCost,rep:1},{id:'crate',i:'📦',n:'Candy Crate',d:'Random 400–1,500 gold',c:ECON.candyCrateCost,rep:1},{id:'xpb',i:'🎫',n:'Pass Boost',d:'+100 Pass XP',c:Math.round(40*ECON.eventShopMult),rep:1},{id:'pt',i:'🔧',n:'Elf Point',d:'+1 Workshop Point',c:Math.round(80*ECON.eventShopMult),rep:1}];
 const DR=n=>n==24?{g:2500,s:120,xp:300}:n%7==0?{g:300+n*20,s:25,xp:60}:n%2?{g:50+n*10}:{s:5+n,xp:20};
 const rl=r=>r.p?PERKS[r.p][0]+' <b>'+PERKS[r.p][1]+'</b><small>'+PERKS[r.p][2]+'</small>':[r.g&&'🪙 '+r.g,r.s&&'❄️ '+r.s,r.xp&&'🎫 '+r.xp+' XP'].filter(Boolean).join('<br>');
 const rkNeed=l=>120+l*40,rk=()=>{let l=0,r=X.tx;while(r>=rkNeed(l)){r-=rkNeed(l);l++}return{l,r,n:rkNeed(l)}};
@@ -1889,7 +1891,7 @@ function xAll(){PASS.forEach((r,i)=>['f','p'].forEach(k=>{if(i<tier()&&!X.cl[k+i
 function xPrem(){if(gold<XMAS.premCost)return alert('Not enough gold! You need '+XMAS.premCost+' 🪙');gold-=XMAS.premCost;X.prem=1;done()}
 function xDay(){if(!ON()||!canDay())return;give(DR(++X.days));X.last=today();done()}
 function xQ(i){qrst();if(X.q.p[i]<QS[i][2]||X.q.c[i])return;X.q.c[i]=1;X.snow+=QS[i][3];addXp(QS[i][4],1);done()}
-function xBuy(id){const s=SHOP.find(a=>a.id==id);if(!s||X.snow<s.c||(!s.rep&&X.c[id]))return;X.snow-=s.c;if(id=='xpb')addXp(100,1);else if(id=='pt')X.pt++;else X.c[id]=1;done()}
+function xBuy(id){const s=SHOP.find(a=>a.id==id);if(!s||X.snow<s.c||(!s.rep&&X.c[id]))return;X.snow-=s.c;if(id=='gift')gold+=150+Math.floor(Math.random()*451);else if(id=='crate')gold+=400+Math.floor(Math.random()*1101);else if(id=='xpb')addXp(100,1);else if(id=='pt')X.pt++;else X.c[id]=1;done()}
 function xAdminDay(){X.off++;X.q.d='';xSave();xr()}
 function xAdminXp(){addXp(500,1);X.snow+=100;xSave();xr()}
 
